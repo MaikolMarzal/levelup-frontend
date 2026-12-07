@@ -1,6 +1,6 @@
 // src/data/database.js
 
-// 1. DATOS INICIALES SIMULADOS
+// DATOS INICIALES SIMULADOS
 let productosDB = [
     { codigo: "P001", imagen: "https://via.placeholder.com/50", nombre: "Silla Gamer Pro LevelUp", categoria: "Sillas Gamers", precio: 149990 },
     { codigo: "P002", imagen: "https://via.placeholder.com/50", nombre: "Mouse Logitech G Pro X", categoria: "Mouse", precio: 99990 }
@@ -11,9 +11,9 @@ let usuariosDB = [
     { id: 102, nombre: "María Gómez", correo: "maria.gomez@gmail.com", region: "Valparaíso", rol: "Cliente" }
 ];
 
-// 2. FUNCIONES CRUD (Crear, Leer, Actualizar, Eliminar)
+// FUNCIONES CRUD 
 
-// --- CRUD PRODUCTOS ---
+// CRUD PRODUCTOS 
 export const getProductos = () => {
     return [...productosDB]; // Leer
 };
@@ -28,7 +28,7 @@ export const eliminarProductoDB = (codigo) => {
     return [...productosDB];
 };
 
-// --- CRUD USUARIOS ---
+// CRUD USUARIOS
 export const getUsuarios = () => {
     return [...usuariosDB]; // Leer
 };

@@ -12,7 +12,6 @@ function guardar(lista) {
   localStorage.setItem(CLAVE, JSON.stringify(lista));
 }
 
-// READ
 export function obtenerUsuarios() {
   return leer();
 }
@@ -21,12 +20,11 @@ export function obtenerUsuarioPorCorreo(correo) {
   return leer().find((u) => u.correo.toLowerCase() === correo.toLowerCase());
 }
 
-// CREATE
-export function crearUsuario({ nombre, apellidos, correo, password, rol = "cliente" }) {
+export function crearUsuario({ run, nombre, apellidos, correo, password, region, rol = "Cliente" }) {
   if (obtenerUsuarioPorCorreo(correo)) {
     throw new Error("Ese correo ya está registrado");
   }
-  const usuario = { id: Date.now(), nombre, apellidos, correo, password, rol };
+  const usuario = { id: Date.now(), run, nombre, apellidos, correo, password, region, rol };
   guardar([...leer(), usuario]);
   return usuario;
 }

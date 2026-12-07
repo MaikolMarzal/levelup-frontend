@@ -1,14 +1,24 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useCarrito } from '../../context/CarritoContext';
-import { obtenerProductoPorCodigo, formatearPrecio } from '../../data/productos';
+import { useProductos } from '../../context/ProductosContext';
+import { formatearPrecio } from '../../data/productos';
 
 export default function DetalleProducto() {
   const { codigo } = useParams();
-  const producto = obtenerProductoPorCodigo(codigo);
+  const { productos, cargando } = useProductos();
+  const producto = productos.find((p) => p.codigo === codigo);
   const { agregar } = useCarrito();
   const [cantidad, setCantidad] = useState(1);
   const [agregado, setAgregado] = useState(false);
+
+  if (cargando) {
+    return (
+      <section className="container py-5">
+        <p className="text-muted">Cargando producto...</p>
+      </section>
+    );
+  }
 
   if (!producto) {
     return (

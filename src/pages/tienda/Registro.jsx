@@ -24,14 +24,14 @@ export default function Registro() {
     return e;
   };
 
-  const handleSubmit = (ev) => {
+  const handleSubmit = async (ev) => {
     ev.preventDefault();
     const e = validar();
     setErrores(e);
     if (Object.keys(e).length > 0) return;
 
     try {
-      registrar({
+      await registrar({
         nombre: form.nombre.trim(),
         apellidos: form.apellidos.trim(),
         correo: form.correo.trim(),

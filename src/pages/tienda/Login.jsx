@@ -8,18 +8,23 @@ export default function Login() {
   const [correo, setCorreo] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [enviando, setEnviando] = useState(false);
 
-  const handleSubmit = (ev) => {
+  const handleSubmit = async (ev) => {
     ev.preventDefault();
     if (!correo.trim() || !password) {
       setError("Completa correo y contraseña");
       return;
     }
+    setEnviando(true);
+    setError("");
     try {
-      login(correo.trim(), password);
+      await login(correo.trim(), password);
       navigate("/");
     } catch (err) {
       setError(err.message);
+    } finally {
+      setEnviando(false);
     }
   };
 
@@ -48,7 +53,9 @@ export default function Login() {
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
-        <button type="submit" className="btn btn-primary w-100">Entrar</button>
+        <button type="submit" className="btn btn-primary w-100" disabled={enviando}>
+          {enviando ? "Entrando..." : "Entrar"}
+        </button>
       </form>
       <p className="mt-3 text-center">
         ¿No tienes cuenta? <Link to="/registro">Regístrate</Link>

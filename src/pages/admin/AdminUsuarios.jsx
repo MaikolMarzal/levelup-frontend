@@ -1,81 +1,120 @@
-// src/pages/admin/AdminUsuarios.jsx
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import SidebarAdmin from '../../components/SidebarAdmin';
-// 1. Importamos las funciones CRUD de tu base de datos[cite: 5]
-import { getUsuarios, eliminarUsuarioDB } from '../../data/database';
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import SidebarAdmin from "../../components/SidebarAdmin";
+import { apiFetch } from "../../services/api";
 
-const AdminUsuarios = () => {
-    // 2. Iniciamos el estado leyendo la BD simulada[cite: 5]
-    const [usuarios, setUsuarios] = useState(getUsuarios());
+export default function AdminUsuarios() {
+  const [usuarios, setUsuarios] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState("");
 
-    const eliminarUsuario = (id) => {
-        if(window.confirm("¿Estás seguro de que deseas eliminar este usuario del sistema?")) {
-            // 3. Eliminamos en la BD y actualizamos la vista[cite: 5]
-            const nuevaLista = eliminarUsuarioDB(id);
-            setUsuarios(nuevaLista);
-        }
-    };
+  const cargarUsuarios = async () => {
+    try {
+      setCargando(true);
+      const datos = await apiFetch("/usuarios");
+      setUsuarios(datos);
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCargando(false);
+    }
+  };
 
-    return (
-        <div className="container-fluid">
-            <div className="row min-vh-100">
-                <SidebarAdmin />
-                <main className="col-md-10 p-4 bg-light">
-                    <div className="d-flex justify-content-between align-items-center mb-4">
-                        <h1>Gestión de Usuarios</h1>
-                        <Link to="/admin/usuarios/nuevo" className="btn btn-success">+ Nuevo Usuario</Link>
-                    </div>
+  useEffect(() => {
+    cargarUsuarios();
+  }, []);
 
-                    <div className="card shadow-sm">
-                        <div className="card-body">
-                            <div className="table-responsive">
-                                <table className="table table-striped table-hover align-middle">
-                                    <thead className="table-dark">
-                                        <tr>
-                                            <th>ID/RUN</th>
-                                            <th>Nombre Completo</th>
-                                            <th>Correo</th>
-                                            <th>Región</th>
-                                            <th>Perfil/Rol</th>
-                                            <th>Acciones</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {usuarios.map((usuario) => (
-                                            <tr key={usuario.id}>
-                                                <td>{usuario.id}</td>
-                                                <td>{usuario.nombre}</td>
-                                                <td>{usuario.correo}</td>
-                                                <td>{usuario.region}</td>
-                                                <td>
-                                                    <span className={`badge ${usuario.rol === 'Administrador' ? 'bg-primary' : 'bg-info text-dark'}`}>
-                                                        {usuario.rol}
-                                                    </span>
-                                                </td>
-                                                <td>
-                                                    <Link to={`/admin/usuarios/editar/${usuario.id}`} className="btn btn-sm btn-outline-secondary me-2">
-                                                        Editar
-                                                    </Link>
-                                                    <button 
-                                                        className="btn btn-sm btn-outline-danger" 
-                                                        onClick={() => eliminarUsuario(usuario.id)}
-                                                    >
-                                                        Eliminar
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                                {usuarios.length === 0 && <p className="text-center mt-3 text-muted">No hay usuarios registrados.</p>}
-                            </div>
-                        </div>
-                    </div>
-                </main>
+  const confirmarEliminacion = async (id, nombre) => {
+    if (!window.confirm(`¿Estás seguro de eliminar al usuario "${nombre}"?`)) return;
+    try {
+      await apiFetch(`/usuarios/${id}`, { metodo: "DELETE" });
+      await cargarUsuarios();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  return (
+    <div className="container-fluid">
+      <div className="row min-vh-100">
+        <SidebarAdmin />
+
+        <main className="col-md-10 p-4 bg-light">
+          <div className="d-flex justify-content-between align-items-center mb-4">
+            <h1>Gestión de Usuarios</h1>
+            <Link to="/admin/usuarios/nuevo" className="btn btn-primary">
+              + Nuevo Usuario
+            </Link>
+          </div>
+
+          {error && <div className="alert alert-danger">{error}</div>}
+
+          {cargando ? (
+            <div className="text-center my-5">
+              <div className="spinner-border text-primary" role="status" />
             </div>
-        </div>
-    );
-};
-
-export default AdminUsuarios;
+          ) : (
+            <div className="card shadow-sm">
+              <div className="card-body table-responsive">
+                <table className="table table-hover align-middle">
+                  <thead className="table-dark">
+                    <tr>
+                      <th>ID</th>
+                      <th>Nombre</th>
+                      <th>Apellidos</th>
+                      <th>Correo</th>
+                      <th>Rol</th>
+                      <th className="text-end">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {usuarios.map((u) => (
+                      <tr key={u.id}>
+                        <td>{u.id}</td>
+                        <td>{u.nombre}</td>
+                        <td>{u.apellidos || "-"}</td>
+                        <td>{u.correo}</td>
+                        <td>
+                          <span
+                            className={`badge ${
+                              u.rol === "ADMINISTRADOR" ? "bg-danger" : "bg-secondary"
+                            }`}
+                          >
+                            {u.rol}
+                          </span>
+                        </td>
+                        <td className="text-end">
+                          <Link
+                            to={`/admin/usuarios/editar/${u.id}`}
+                            className="btn btn-sm btn-warning me-2"
+                          >
+                            Editar
+                          </Link>
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-danger"
+                            onClick={() => confirmarEliminacion(u.id, u.nombre)}
+                          >
+                            Eliminar
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                    {usuarios.length === 0 && (
+                      <tr>
+                        <td colSpan="6" className="text-center text-muted py-4">
+                          No hay usuarios registrados.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

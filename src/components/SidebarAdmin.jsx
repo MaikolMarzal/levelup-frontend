@@ -1,12 +1,12 @@
 // src/components/SidebarAdmin.jsx
 import React from 'react';
-import { Link } from 'react-router-dom'; // Usamos Link de React Router para navegar sin recargar la página
+import { Link } from 'react-router-dom'; 
 
 const SidebarAdmin = () => {
-    // Función para manejar el cierre de sesión simulado
+    
     const handleCerrarSesion = () => {
         localStorage.removeItem("usuarioRol");
-        window.location.href = "/"; // Redirige a la vista principal de la tienda
+        window.location.href = "/"; 
     };
 
     return (

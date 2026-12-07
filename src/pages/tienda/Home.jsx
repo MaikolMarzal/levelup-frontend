@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import ProductoCard from '../../components/tienda/ProductoCard';
-import { obtenerProductos } from '../../data/productos';
+import { useProductos } from '../../context/ProductosContext';
 
 export default function Home() {
-  const destacados = obtenerProductos().slice(0, 8);
+  const { productos, cargando, error } = useProductos();
+  const destacados = productos.slice(0, 8);
 
   return (
     <>
@@ -19,6 +20,8 @@ export default function Home() {
 
       <section className="container py-5">
         <h2 className="mb-4">Productos destacados</h2>
+        {cargando && <p className="text-muted">Cargando productos...</p>}
+        {error && <div className="alert alert-danger">{error}</div>}
         <div className="row g-4">
           {destacados.map((p) => (
             <div className="col-12 col-sm-6 col-lg-3" key={p.codigo}>

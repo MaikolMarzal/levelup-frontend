@@ -1,51 +1,64 @@
-// src/context/ProductosContext.jsx
-import { createContext, useContext, useState, useEffect } from "react";
-// Importamos tu lista original de productos que ya tienes creada
-import { getProductos } from "../data/database"; // O cámbialo a "../data/productos" según dónde tengan la lista
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { apiFetch } from "../services/api";
 
-const ProductosContext = createContext();
+const ProductosContext = createContext(null);
 
 export function ProductosProvider({ children }) {
   const [productos, setProductos] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState("");
 
-  // 1. Cargar los productos compartidos
-  useEffect(() => {
-    // Revisamos si ya hay productos modificados guardados en el navegador
-    const guardados = localStorage.getItem("productosGlobales");
-    if (guardados) {
-      setProductos(JSON.parse(guardados));
-    } else {
-      // Si es la primera vez, cargamos la lista original que tu compañero y tú crearon
-      const iniciales = obtenerProductos(); 
-      setProductos(iniciales);
-      localStorage.setItem("productosGlobales", JSON.stringify(iniciales));
+  // GET 
+  const cargar = useCallback(async () => {
+    try {
+      const datos = await apiFetch("/productos", { conToken: false });
+      setProductos(datos);
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCargando(false);
     }
   }, []);
 
-  // 2. Función para que el Admin elimine productos
-  const eliminarProducto = (codigo) => {
-    const nuevaLista = productos.filter(p => p.codigo !== codigo);
-    setProductos(nuevaLista);
-    localStorage.setItem("productosGlobales", JSON.stringify(nuevaLista));
+  useEffect(() => {
+    cargar();
+  }, [cargar]);
+
+  // DELETE 
+  const eliminarProducto = async (codigo) => {
+    const producto = productos.find((p) => p.codigo === codigo);
+    if (!producto) return;
+    await apiFetch(`/productos/${producto.id}`, { metodo: "DELETE" });
+    await cargar();
   };
 
-  // 3. Función para que el Admin cree o edite productos
-  const guardarProducto = (productoNuevo) => {
-    const existe = productos.find(p => p.codigo === productoNuevo.codigo);
-    let nuevaLista;
-    if (existe) {
-      // Si existe, lo actualiza (Editar)
-      nuevaLista = productos.map(p => p.codigo === productoNuevo.codigo ? productoNuevo : p);
+  // POST 
+  const guardarProducto = async (datos, { editar = false } = {}) => {
+    const cuerpo = {
+      codigo: datos.codigo,
+      nombre: datos.nombre,
+      categoria: datos.categoria,
+      descripcion: datos.descripcion,
+      precio: datos.precio,
+      imagen: datos.imagen,
+      stock: datos.stock ?? 0,
+    };
+
+    if (editar) {
+      const existente = productos.find((p) => p.codigo === datos.codigo);
+      if (!existente) throw new Error("No se encontró el producto a editar");
+      await apiFetch(`/productos/${existente.id}`, { metodo: "PUT", cuerpo });
     } else {
-      // Si no existe, lo agrega (Nuevo)
-      nuevaLista = [...productos, productoNuevo];
+      await apiFetch("/productos", { metodo: "POST", cuerpo });
     }
-    setProductos(nuevaLista);
-    localStorage.setItem("productosGlobales", JSON.stringify(nuevaLista));
+    await cargar();
   };
 
   return (
-    <ProductosContext.Provider value={{ productos, eliminarProducto, guardarProducto }}>
+    <ProductosContext.Provider
+      value={{ productos, cargando, error, recargar: cargar, eliminarProducto, guardarProducto }}
+    >
       {children}
     </ProductosContext.Provider>
   );

@@ -1,15 +1,11 @@
-import { Outlet, Link } from 'react-router-dom'; // ---> NUEVO: Importar Link
+import { Outlet, Link } from 'react-router-dom';
 import Navbar from './Navbar';
 import Footer from './Footer';
-import { useAuth } from '../../context/AuthContext'; // ---> NUEVO: Importar useAuth
+import { useAuth } from '../../context/AuthContext'; 
 
 export default function TiendaLayout() {
-  // ---> NUEVO: Obtenemos el usuario actual del contexto que creaste
   const { usuario } = useAuth();
-  
-  // ---> NUEVO: Verificamos si hay un usuario logueado y si es el Administrador
-  // (Nota: Si en tu base de datos le llamaste "perfil" o "tipo", puedes cambiar "rol" por esa palabra)
-  const esAdmin = usuario?.rol === 'Administrador';
+  const esAdmin = usuario?.rol === 'ADMINISTRADOR';
 
   return (
     <>

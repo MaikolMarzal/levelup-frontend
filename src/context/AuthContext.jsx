@@ -1,52 +1,70 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import {
-  crearUsuario,
-  obtenerUsuarioPorCorreo,
-  obtenerUsuarios,
-} from "../data/Usuarios";
+  apiFetch,
+  borrarSesion,
+  guardarSesion,
+  obtenerToken,
+  obtenerUsuarioGuardado,
+  tokenVigente,
+} from "../services/api";
 
 const AuthContext = createContext(null);
 
+const RENOVAR_CADA_MS = 20 * 60 * 1000; // 20 minutos
+
+function leerSesionInicial() {
+  if (tokenVigente(obtenerToken())) return obtenerUsuarioGuardado();
+  borrarSesion();
+  return null;
+}
+
 export function AuthProvider({ children }) {
-  const [usuario, setUsuario] = useState(() => {
-    const id = Number(localStorage.getItem("sesion"));
-    
-    // ---> NUEVO: Si el ID guardado es 999, cargamos el Admin simulado
-    if (id === 999) {
-      return { id: 999, nombre: "Admin", rol: "Administrador" };
-    }
+  const [usuario, setUsuario] = useState(leerSesionInicial);
 
-    return obtenerUsuarios().find((u) => u.id === id) || null;
-  });
-
-  const registrar = (datos) => crearUsuario(datos); // lanza error si el correo existe
-
-  const login = (correo, password) => {
-    // ---> NUEVO: Bypass (Atajo) rápido para el Administrador
-    if (correo === "admin@levelup.com" && password === "admin123") {
-      const adminUser = { id: 999, nombre: "Admin", rol: "Administrador" };
-      localStorage.setItem("sesion", "999");
-      setUsuario(adminUser);
-      return adminUser;
-    }
-
-    // Lógica original para los demás usuarios
-    const encontrado = obtenerUsuarioPorCorreo(correo);
-    if (!encontrado || encontrado.password !== password) {
-      throw new Error("Correo o contraseña incorrectos");
-    }
-    localStorage.setItem("sesion", encontrado.id);
-    setUsuario(encontrado);
-    return encontrado;
-  };
-
-  const logout = () => {
-    localStorage.removeItem("sesion");
+  const logout = useCallback(() => {
+    borrarSesion();
     setUsuario(null);
+  }, []);
+
+  const login = async (correo, password) => {
+    const { token, usuario: datos } = await apiFetch("/auth/login", {
+      metodo: "POST",
+      cuerpo: { correo, password },
+      conToken: false,
+    });
+    guardarSesion(token, datos);
+    setUsuario(datos);
+    return datos;
   };
+
+  const registrar = (datos) =>
+    apiFetch("/auth/registro", { metodo: "POST", cuerpo: datos, conToken: false });
+
+  useEffect(() => {
+    window.addEventListener("sesion-expirada", logout);
+    return () => window.removeEventListener("sesion-expirada", logout);
+  }, [logout]);
+
+  useEffect(() => {
+    if (!usuario) return;
+    const renovar = async () => {
+      try {
+        const { token, usuario: actualizado } = await apiFetch("/auth/refresh", { metodo: "POST" });
+        guardarSesion(token, actualizado);
+        setUsuario(actualizado);
+      } catch {
+        // Si fue un 401
+      }
+    };
+    renovar();
+    const id = setInterval(renovar, RENOVAR_CADA_MS);
+    return () => clearInterval(id);
+  }, [usuario?.id]);
+
+  const esAdmin = usuario?.rol === "ADMINISTRADOR";
 
   return (
-    <AuthContext.Provider value={{ usuario, registrar, login, logout }}>
+    <AuthContext.Provider value={{ usuario, esAdmin, login, registrar, logout }}>
       {children}
     </AuthContext.Provider>
   );

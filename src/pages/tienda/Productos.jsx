@@ -1,19 +1,17 @@
 import React, { useState } from 'react';
 import ProductoCard from '../../components/tienda/ProductoCard';
-// Importamos el contexto global en lugar de la base de datos estática
+
 import { useProductos } from '../../context/ProductosContext';
 
 export default function Productos() {
-  // Extraemos la lista compartida de productos
+  
   const { productos } = useProductos();
   
   const [busqueda, setBusqueda] = useState('');
   const [categoria, setCategoria] = useState('');
-
-  // Generamos las categorías dinámicamente basándonos en los productos que existen actualmente
+  
   const categoriasDisponibles = [...new Set(productos.map(p => p.categoria))];
 
-  // Filtramos utilizando la variable global 'productos'
   const filtrados = productos.filter(
     (p) =>
       p.nombre.toLowerCase().includes(busqueda.toLowerCase()) &&

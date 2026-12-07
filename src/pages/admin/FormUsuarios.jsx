@@ -1,114 +1,164 @@
-// src/pages/admin/FormUsuarios.jsx
-import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import SidebarAdmin from '../../components/SidebarAdmin';
-// Importamos la función para crear usuarios[cite: 5]
-import { crearUsuario } from '../../data/database';
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import SidebarAdmin from "../../components/SidebarAdmin";
+import { apiFetch } from "../../services/api";
 
-const FormUsuarios = () => {
-    const navigate = useNavigate();
+export default function FormUsuarios() {
+  const { id } = useParams();
+  const navigate = useNavigate();
 
-    // ESTADOS DEL FORMULARIO[cite: 5]
-    const [run, setRun] = useState('');
-    const [nombre, setNombre] = useState('');
-    const [correo, setCorreo] = useState('');
-    const [region, setRegion] = useState('');
-    const [rol, setRol] = useState('');
+  const [form, setForm] = useState({
+    nombre: "",
+    apellidos: "",
+    correo: "",
+    password: "",
+    rol: "CLIENTE",
+  });
+  const [error, setError] = useState("");
+  const [enviando, setEnviando] = useState(false);
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-
-        // Validaciones básicas antes de enviar
-        if (!run || !nombre || !correo || !region || !rol) {
-            alert("Por favor, completa todos los campos obligatorios.");
-            return;
-        }
-
-        const nuevoUsuario = {
-            id: run, // Usamos el RUN como ID único
-            nombre: nombre,
-            correo: correo,
-            region: region,
-            rol: rol
-        };
-
-        // Guardar en la base de datos simulada[cite: 5]
-        crearUsuario(nuevoUsuario);
-
-        alert("Usuario creado exitosamente.");
-        navigate('/admin/usuarios');
+  useEffect(() => {
+    if (!id) return;
+    const cargarUsuario = async () => {
+      try {
+        const u = await apiFetch(`/usuarios/${id}`);
+        setForm({
+          nombre: u.nombre ?? "",
+          apellidos: u.apellidos ?? "",
+          correo: u.correo ?? "",
+          password: "",
+          rol: u.rol ?? "CLIENTE",
+        });
+      } catch (err) {
+        setError(err.message);
+      }
     };
+    cargarUsuario();
+  }, [id]);
 
-    return (
-        <div className="container-fluid">
-            <div className="row min-vh-100">
-                <SidebarAdmin />
-                <main className="col-md-10 p-4 bg-light">
-                    <div className="d-flex justify-content-between align-items-center mb-4">
-                        <h1>Nuevo Usuario</h1>
-                        <Link to="/admin/usuarios" className="btn btn-secondary">Volver al Listado</Link>
-                    </div>
+  const handleChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
 
-                    <div className="card shadow-sm">
-                        <div className="card-body">
-                            <form onSubmit={handleSubmit} noValidate>
-                                <div className="row">
-                                    <div className="col-md-6 mb-3">
-                                        <label className="form-label">RUN (Sin puntos ni guion)</label>
-                                        <input 
-                                            type="text" className="form-control" 
-                                            value={run} onChange={(e) => setRun(e.target.value)} required 
-                                        />
-                                    </div>
-                                    <div className="col-md-6 mb-3">
-                                        <label className="form-label">Nombre Completo</label>
-                                        <input 
-                                            type="text" className="form-control" 
-                                            value={nombre} onChange={(e) => setNombre(e.target.value)} required 
-                                        />
-                                    </div>
-                                    <div className="col-md-6 mb-3">
-                                        <label className="form-label">Correo Electrónico</label>
-                                        <input 
-                                            type="email" className="form-control" 
-                                            value={correo} onChange={(e) => setCorreo(e.target.value)} required 
-                                        />
-                                    </div>
-                                    <div className="col-md-6 mb-3">
-                                        <label className="form-label">Perfil de Usuario</label>
-                                        <select 
-                                            className="form-select" 
-                                            value={rol} onChange={(e) => setRol(e.target.value)} required
-                                        >
-                                            <option value="" disabled>Seleccione un perfil...</option>
-                                            <option value="Administrador">Administrador</option>
-                                            <option value="Cliente">Cliente</option>
-                                            <option value="Vendedor">Vendedor</option>
-                                        </select>
-                                    </div>
-                                    <div className="col-md-6 mb-3">
-                                        <label className="form-label">Región</label>
-                                        <select 
-                                            className="form-select" 
-                                            value={region} onChange={(e) => setRegion(e.target.value)} required
-                                        >
-                                            <option value="" disabled>Seleccione región...</option>
-                                            <option value="Metropolitana">Metropolitana</option>
-                                            <option value="Valparaíso">Valparaíso</option>
-                                            <option value="Biobío">Biobío</option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div className="d-grid gap-2 d-md-flex justify-content-md-end mt-3">
-                                    <button type="submit" className="btn btn-primary">Guardar Usuario</button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </main>
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setEnviando(true);
+    try {
+      const cuerpo = {
+        nombre: form.nombre.trim(),
+        apellidos: form.apellidos.trim(),
+        correo: form.correo.trim(),
+        rol: form.rol,
+        ...(form.password ? { password: form.password } : {}),
+      };
+
+      if (id) {
+        await apiFetch(`/usuarios/${id}`, { metodo: "PUT", cuerpo });
+      } else {
+        await apiFetch("/usuarios", { metodo: "POST", cuerpo });
+      }
+      navigate("/admin/usuarios");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  return (
+    <div className="container-fluid">
+      <div className="row min-vh-100">
+        <SidebarAdmin />
+
+        <main className="col-md-10 p-4 bg-light">
+          <div className="d-flex justify-content-between align-items-center mb-4">
+            <h1>{id ? "Editar Usuario" : "Nuevo Usuario"}</h1>
+            <Link to="/admin/usuarios" className="btn btn-secondary">
+              Volver a Usuarios
+            </Link>
+          </div>
+
+          {error && <div className="alert alert-danger">{error}</div>}
+
+          <div className="card shadow-sm" style={{ maxWidth: 640 }}>
+            <div className="card-body">
+              <form onSubmit={handleSubmit}>
+                <div className="row">
+                  <div className="col-md-6 mb-3">
+                    <label className="form-label">Nombre</label>
+                    <input
+                      type="text"
+                      name="nombre"
+                      className="form-control"
+                      value={form.nombre}
+                      onChange={handleChange}
+                      required
+                    />
+                  </div>
+                  <div className="col-md-6 mb-3">
+                    <label className="form-label">Apellidos</label>
+                    <input
+                      type="text"
+                      name="apellidos"
+                      className="form-control"
+                      value={form.apellidos}
+                      onChange={handleChange}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="mb-3">
+                  <label className="form-label">Correo</label>
+                  <input
+                    type="email"
+                    name="correo"
+                    className="form-control"
+                    value={form.correo}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+
+                <div className="row">
+                  <div className="col-md-6 mb-3">
+                    <label className="form-label">
+                      Contraseña {id && <small className="text-muted">(opcional)</small>}
+                    </label>
+                    <input
+                      type="password"
+                      name="password"
+                      className="form-control"
+                      value={form.password}
+                      onChange={handleChange}
+                      required={!id}
+                      minLength={6}
+                    />
+                  </div>
+
+                  <div className="col-md-6 mb-3">
+                    <label className="form-label">Rol</label>
+                    <select
+                      name="rol"
+                      className="form-select"
+                      value={form.rol}
+                      onChange={handleChange}
+                    >
+                      <option value="CLIENTE">CLIENTE</option>
+                      <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+                    </select>
+                  </div>
+                </div>
+
+                <button type="submit" className="btn btn-primary" disabled={enviando}>
+                  {enviando ? "Guardando..." : id ? "Actualizar Usuario" : "Crear Usuario"}
+                </button>
+              </form>
             </div>
-        </div>
-    );
-};
-
-export default FormUsuarios;
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}

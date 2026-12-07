@@ -2,7 +2,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
-// Recibimos las propiedades (props) para personalizar el componente[cite: 4]
+
 const ResumenCard = ({ titulo, total, descripcion, textoBoton, ruta, colorBoton, colorTexto }) => {
     return (
         <div className="card shadow-sm h-100 border-0">
